@@ -13,7 +13,7 @@ def main():
         data = conn.recv(1024)
         if not data:
             break
-        conn.sendall(data)
+        conn.sendall(b"+PONG\r\n")
 
 
 if __name__ == "__main__":
