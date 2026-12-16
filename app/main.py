@@ -8,7 +8,10 @@ def main():
     # Uncomment the code below to pass the first stage
     #
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
-    server_socket.accept() # wait for client
+    conn, addr = server_socket.accept() # wait for client
+    with conn:
+        conn.sendall(b"+PONG\r\n")  # send response to client
+        
 
 
 if __name__ == "__main__":
