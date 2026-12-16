@@ -11,8 +11,6 @@ def main():
     while True:
         conn, _ = server_socket.accept()
         data = conn.recv(1024)
-        if data ==  b"":
-            break
         if not data:
             break
         conn.sendall(b"+PONG\r\n")
