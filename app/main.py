@@ -1,6 +1,17 @@
 import socket
 import threading
 
+class Database:
+    def __init__(self):
+        self.data = {}
+
+    def set(self, key: str, value: str):
+        self.data[key] = value
+
+    def get(self, key: str):
+        return self.data.get(key)
+
+
 class RespParser:
     def __init__(self):
         self.buffer = b""
@@ -49,6 +60,7 @@ class RespParser:
             raise ValueError("Unsupported RESP type")
 
 resp_parser = RespParser()
+db = Database()
 
 def handle_client(conn: socket.socket):
     with conn:
@@ -63,6 +75,15 @@ def handle_client(conn: socket.socket):
                 conn.sendall(b"+PONG\r\n")
             if recived_message[0] == "ECHO":
                 conn.sendall(f"${len(recived_message[1])}\r\n{recived_message[1]}\r\n".encode())
+            if recived_message[0] == "SET":
+                db.set(recived_message[1], recived_message[2])
+                conn.sendall(b"+OK\r\n")
+            if recived_message[0] == "GET":
+                value = db.get(recived_message[1])
+                if value is None:
+                    conn.sendall(b"$-1\r\n")
+                else:
+                    conn.sendall(f"${len(value)}\r\n{value}\r\n".encode())
 
 
 def main():
