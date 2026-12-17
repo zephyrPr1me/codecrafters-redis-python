@@ -1,19 +1,67 @@
 import socket
 import threading
 
+class RespParser:
+    def __init__(self):
+        self.buffer = b""
 
+    def feed(self, data: bytes):
+        self.buffer += data
+
+    def parse(self):
+        if not self.buffer:
+            return None
+
+        if self.buffer.startswith(b"+"):
+            end = self.buffer.find(b"\r\n")
+            if end == -1:
+                return None
+            line = self.buffer[1:end].decode()
+            self.buffer = self.buffer[end + 2:]
+            return line
+
+        elif self.buffer.startswith(b"$"):
+            end = self.buffer.find(b"\r\n")
+            if end == -1:
+                return None
+            length = int(self.buffer[1:end])
+            if len(self.buffer) < end + 2 + length + 2:
+                return None
+            data = self.buffer[end + 2:end + 2 + length]
+            self.buffer = self.buffer[end + 2 + length + 2:]
+            return data.decode()
+        
+        elif self.buffer.startswith(b"*"):
+            end = self.buffer.find(b"\r\n")
+            if end == -1:
+                return None
+            count = int(self.buffer[1:end])
+            elements = []
+            self.buffer = self.buffer[end + 2:]
+            for _ in range(count):
+                element = self.parse()
+                if element is None:
+                    return None
+                elements.append(element)
+            return elements
+
+        else:
+            raise ValueError("Unsupported RESP type")
+ 
 def handle_client(conn: socket.socket):
     with conn:
         while True:
             data = conn.recv(1024)
             if not data:
                 return
-            conn.sendall(b"+PONG\r\n")
+            print(f"Received data: {data}")
+            conn.sendall(b"+PONG\r\n") #we respond with a simple string
 
 
 def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!")
+
 
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
     while True:
