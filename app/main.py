@@ -47,15 +47,19 @@ class RespParser:
 
         else:
             raise ValueError("Unsupported RESP type")
- 
+
+resp_parser = RespParser()
+
 def handle_client(conn: socket.socket):
     with conn:
         while True:
             data = conn.recv(1024)
             if not data:
                 return
-            print(f"Received data: {data}")
-            conn.sendall(b"+PONG\r\n") #we respond with a simple string
+            resp_parser.feed(data)
+            recived_message = resp_parser.parse()
+            print(f"Received message: {recived_message}")
+
 
 
 def main():
