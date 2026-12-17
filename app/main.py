@@ -59,7 +59,10 @@ def handle_client(conn: socket.socket):
             resp_parser.feed(data)
             recived_message = resp_parser.parse()
             print(f"Received message: {recived_message}")
-
+            if recived_message[0] == "PING":
+                conn.sendall(b"+PONG\r\n")
+            if recived_message[0] == "ECHO":
+                conn.sendall(f"${len(recived_message[1])}\r\n{recived_message[1]}\r\n".encode())
 
 
 def main():
