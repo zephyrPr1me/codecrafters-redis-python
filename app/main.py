@@ -21,17 +21,13 @@ logger = logging.getLogger(__name__)
 class List:
     def __init__(self):
         #NOTE: Replace str with SDS (Simple Dynamic String) in future
-        self.data: list[dict[str, list[str]]] = []
+        self.data: dict[str, list[str]] = {}
 
-    def rpush(self, key: str, *args: str):
-        for item in self.data:
-            if key in item:
-                item[key].extend(str(value) for value in args)
-                return len(item[key])
-                
-        new_values = [str(value) for value in args]
-        self.data.append({key: new_values})
-        return len(new_values)
+    def rpush(self, key: str, *args: str) -> int:
+        if key not in self.data:
+            self.data[key] = []
+        self.data[key].extend(str(value) for value in args)
+        return len(self.data[key])
 
 
 class Database:
