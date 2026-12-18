@@ -136,14 +136,15 @@ def handle_client(conn: socket.socket):
             if recived_message[0] == "ECHO":
                 conn.sendall(Encoder.encode_bulk_string(recived_message[1]))
             if recived_message[0] == "SET":
-                argument = recived_message[3]
-                ttl = recived_message[4]
-                if argument == "EX":
-                    db.set(recived_message[1], recived_message[2], ttl=int(ttl), unit='s')
-                    conn.sendall(Encoder.encode_simple_string("OK"))
-                elif argument == "PX":
-                    db.set(recived_message[1], recived_message[2], ttl=int(ttl), unit='ms')
-                    conn.sendall(Encoder.encode_simple_string("OK"))
+                if len(recived_message) > 3:
+                    argument = recived_message[3]
+                    ttl = recived_message[4]
+                    if argument == "EX":
+                        db.set(recived_message[1], recived_message[2], ttl=int(ttl), unit='s')
+                        conn.sendall(Encoder.encode_simple_string("OK"))
+                    elif argument == "PX":
+                        db.set(recived_message[1], recived_message[2], ttl=int(ttl), unit='ms')
+                        conn.sendall(Encoder.encode_simple_string("OK"))
                 else:
                     db.set(recived_message[1], recived_message[2])
                     conn.sendall(Encoder.encode_simple_string("OK"))
