@@ -1,3 +1,4 @@
+from ast import arguments
 import socket
 import threading
 import logging
@@ -135,10 +136,15 @@ def handle_client(conn: socket.socket):
             if recived_message[0] == "ECHO":
                 conn.sendall(Encoder.encode_bulk_string(recived_message[1]))
             if recived_message[0] == "SET":
-                arguments = recived_message[3]
-                print(f"Arguments: {arguments}")
-                db.set(recived_message[1], recived_message[2])
-                conn.sendall(Encoder.encode_simple_string("OK"))
+                argument = recived_message[3]
+                ttl = recived_message[4]
+                if argument == "EX":
+                    db.set(recived_message[1], recived_message[2], ttl=int(ttl), unit='s')
+                elif argument == "PX":
+                    db.set(recived_message[1], recived_message[2], ttl=int(ttl), unit='ms')
+                else:
+                    db.set(recived_message[1], recived_message[2])
+                    conn.sendall(Encoder.encode_simple_string("OK"))
             if recived_message[0] == "GET":
                 value = db.get(recived_message[1])  
                 if value is None:
