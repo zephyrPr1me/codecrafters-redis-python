@@ -150,7 +150,7 @@ def handle_client(conn: socket.socket):
             if recived_message[0] == "GET":
                 value = db.get(recived_message[1])  
                 if value is None:
-                    conn.sendall(Encoder.encode_bulk_string(None))
+                    conn.sendall(Encoder.return_null_bulk_string())
                 else:
                     conn.sendall(Encoder.encode_bulk_string(value))
 
