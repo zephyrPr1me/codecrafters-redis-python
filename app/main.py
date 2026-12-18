@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 #NOTE: Realize quicklist in future
+#NOTE: Realize list compression in future and LRANGE
 class List:
     def __init__(self):
         #NOTE: Replace str with SDS (Simple Dynamic String) in future
