@@ -135,7 +135,7 @@ def handle_client(conn: socket.socket):
             if recived_message[0] == "ECHO":
                 conn.sendall(Encoder.encode_bulk_string(recived_message[1]))
             if recived_message[0] == "SET":
-                arguments = recived_message[1:]
+                arguments = recived_message[3:]
                 print(f"Arguments: {arguments}")
                 db.set(recived_message[1], recived_message[2])
                 conn.sendall(Encoder.encode_simple_string("OK"))
