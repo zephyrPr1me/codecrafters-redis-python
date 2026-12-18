@@ -150,34 +150,43 @@ def handle_client(conn: socket.socket):
             recived_message = resp_parser.parse()
             logger.info(f"Received message: {recived_message}")
             if recived_message[0] == "PING":
+                logger.info("Received PING command, sending PONG response")
                 conn.sendall(Encoder.encode_simple_string("PONG"))
             if recived_message[0] == "ECHO":
+                logger.info(f"Received ECHO command, sending back: {recived_message[1]}")
                 conn.sendall(Encoder.encode_bulk_string(recived_message[1]))
             if recived_message[0] == "SET":
+                logger.info(f"Received SET command for key: {recived_message[1]} with value: {recived_message[2]}")
                 if len(recived_message) > 3:
                     argument = recived_message[3]
                     ttl = recived_message[4]
                     if argument == "EX":
                         db.set(recived_message[1], recived_message[2], ttl=int(ttl), unit='s')
                         conn.sendall(Encoder.encode_simple_string("OK"))
+                        logger.info(f"SET command executed with TTL, key: {recived_message[1]}, value: {recived_message[2]}, ttl: {ttl}, unit: {argument}")
                     elif argument == "PX":
                         db.set(recived_message[1], recived_message[2], ttl=int(ttl), unit='ms')
                         conn.sendall(Encoder.encode_simple_string("OK"))
+                        logger.info(f"SET command executed with TTL, key: {recived_message[1]}, value: {recived_message[2]}, ttl: {ttl}, unit: {argument}")
                 else:
                     db.set(recived_message[1], recived_message[2])
                     conn.sendall(Encoder.encode_simple_string("OK"))
             if recived_message[0] == "GET":
+                logger.info(f"Received GET command for key: {recived_message[1]}")
                 value = db.get(recived_message[1])  
                 if value is None:
                     conn.sendall(Encoder.return_null_bulk_string())
                 else:
                     conn.sendall(Encoder.encode_bulk_string(value))
             if recived_message[0] == "RPUSH":
+                logger.info(f"Received RPUSH command for key: {recived_message[1]} with values: {recived_message[2:]}")
                 key = recived_message[1]
                 values = recived_message[2:]
                 l = List()
                 length = l.rpush(key, *values)
+                logger.info(f"RPUSH command executed, new length of list at key '{key}': {length}")
                 conn.sendall(Encoder.encode_integer(length))
+                logger.info(f"Sent response for RPUSH command: {length}")
 
 
 def main():
