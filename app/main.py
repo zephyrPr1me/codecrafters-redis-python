@@ -41,8 +41,9 @@ class Database:
             return default
             
         value, exp = self._data[key]
-        if time.monotonic() > exp:
-            del self._data[key] 
+        
+        if exp is not None and time.monotonic() > exp:
+            del self._data[key]
             return default
             
         return value
