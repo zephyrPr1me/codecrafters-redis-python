@@ -135,6 +135,7 @@ class RespParser:
 
 resp_parser = RespParser()
 db = Database()
+list_store = List()
 
 def handle_client(conn: socket.socket):
     with conn:
@@ -178,8 +179,7 @@ def handle_client(conn: socket.socket):
                 logger.info(f"Received RPUSH command for key: {recived_message[1]} with values: {recived_message[2:]}")
                 key = recived_message[1]
                 values = recived_message[2:]
-                l = List()
-                length = l.rpush(key, *values)
+                length = list_store.rpush(key, *values)
                 logger.info(f"RPUSH command executed, new length of list at key '{key}': {length}")
                 conn.sendall(Encoder.encode_integer(length))
                 logger.info(f"Sent response for RPUSH command: {length}")
