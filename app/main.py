@@ -1,4 +1,3 @@
-from ast import arguments
 import socket
 import threading
 import logging
@@ -17,7 +16,23 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-import time
+
+#NOTE: Realize quicklist in future
+class List:
+    def __init__(self):
+        #NOTE: Replace str with SDS (Simple Dynamic String) in future
+        self.data: list[dict[str, list[str]]] = []
+
+    def rpush(self, key: str, *args: str):
+        for item in self.data:
+            if key in item:
+                item[key].extend(str(value) for value in args)
+                return len(item[key])
+                
+        new_values = [str(value) for value in args]
+        self.data.append({key: new_values})
+        return len(new_values)
+
 
 class Database:
     def __init__(self, default_ttl=None, default_unit='s'):
@@ -53,7 +68,9 @@ class Encoder:
     @staticmethod
     def encode_simple_string(message: str) -> bytes:
         return f"+{message}\r\n".encode()
-
+    @staticmethod
+    def encode_integer(number: int) -> bytes:
+        return f":{number}\r\n".encode()
     @staticmethod
     def encode_bulk_string(message: str) -> bytes:
         return f"${len(message)}\r\n{message}\r\n".encode()
@@ -155,6 +172,12 @@ def handle_client(conn: socket.socket):
                     conn.sendall(Encoder.return_null_bulk_string())
                 else:
                     conn.sendall(Encoder.encode_bulk_string(value))
+            if recived_message[0] == "RPUSH":
+                key = recived_message[1]
+                values = recived_message[2:]
+                l = List()
+                length = l.rpush(key, *values)
+                conn.sendall(Encoder.encode_integer(length))
 
 
 def main():
