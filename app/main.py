@@ -1,15 +1,74 @@
 import socket
 import threading
+import logging
+import time
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    handlers=[
+        logging.FileHandler("app.log", encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
+)
+
+logger = logging.getLogger(__name__)
+
+
+import time
 
 class Database:
-    def __init__(self):
-        self.data = {}
+    def __init__(self, default_ttl=None, default_unit='s'):
+        self._data = {}
+        self.default_ttl = default_ttl
+        self.default_unit = default_unit
 
-    def set(self, key: str, value: str):
-        self.data[key] = value
 
-    def get(self, key: str):
-        return self.data.get(key)
+    def set(self, key, value, ttl=None, unit=None):
+        t = ttl if ttl is not None else self.default_ttl
+        u = unit if unit is not None else self.default_unit
+        
+        if t is None:
+            raise ValueError("TTL not provided")
+        
+        mult = 1.0 if u == 's' else 0.001
+        self._data[key] = (value, time.monotonic() + t * mult)
+
+    def get(self, key, default=None):
+        if key not in self._data:
+            return default
+            
+        value, exp = self._data[key]
+        if time.monotonic() > exp:
+            del self._data[key] 
+            return default
+            
+        return value
+
+
+class Encoder:
+    @staticmethod
+    def encode_simple_string(message: str) -> bytes:
+        return f"+{message}\r\n".encode()
+
+    @staticmethod
+    def encode_bulk_string(message: str) -> bytes:
+        return f"${len(message)}\r\n{message}\r\n".encode()
+    @staticmethod
+    def return_null_bulk_string() -> bytes:
+        return b"$-1\r\n"
+    @staticmethod
+    def encode_array(messages: list) -> bytes:
+        encoded_messages = b""
+        for message in messages:
+            if isinstance(message, str):
+                encoded_messages += Encoder.encode_bulk_string(message)
+            elif isinstance(message, list):
+                encoded_messages += Encoder.encode_array(message)
+            else:
+                raise ValueError("Unsupported message type")
+        return f"*{len(messages)}\r\n".encode() + encoded_messages
 
 
 class RespParser:
@@ -70,27 +129,26 @@ def handle_client(conn: socket.socket):
                 return
             resp_parser.feed(data)
             recived_message = resp_parser.parse()
-            print(f"Received message: {recived_message}")
+            logger.info(f"Received message: {recived_message}")
             if recived_message[0] == "PING":
-                conn.sendall(b"+PONG\r\n")
+                conn.sendall(Encoder.encode_simple_string("PONG"))
             if recived_message[0] == "ECHO":
-                conn.sendall(f"${len(recived_message[1])}\r\n{recived_message[1]}\r\n".encode())
+                conn.sendall(Encoder.encode_bulk_string(recived_message[1]))
             if recived_message[0] == "SET":
+                arguments = recived_message[1:]
+                print(f"Arguments: {arguments}")
                 db.set(recived_message[1], recived_message[2])
-                conn.sendall(b"+OK\r\n")
+                conn.sendall(Encoder.encode_simple_string("OK"))
             if recived_message[0] == "GET":
-                value = db.get(recived_message[1])
+                value = db.get(recived_message[1])  
                 if value is None:
-                    conn.sendall(b"$-1\r\n")
+                    conn.sendall(Encoder.encode_bulk_string(None))
                 else:
-                    conn.sendall(f"${len(value)}\r\n{value}\r\n".encode())
+                    conn.sendall(Encoder.encode_bulk_string(value))
 
 
 def main():
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!")
-
-
+    logger.info("Starting server...")
     server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
     while True:
         conn, _ = server_socket.accept()
