@@ -31,10 +31,10 @@ class Database:
         u = unit if unit is not None else self.default_unit
         
         if t is None:
-            raise ValueError("TTL not provided")
-        
-        mult = 1.0 if u == 's' else 0.001
-        self._data[key] = (value, time.monotonic() + t * mult)
+            self._data[key] = (value, None)
+        else:
+            mult = 1.0 if u == 's' else 0.001
+            self._data[key] = (value, time.monotonic() + t * mult)
 
     def get(self, key, default=None):
         if key not in self._data:
