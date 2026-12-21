@@ -56,6 +56,11 @@ class RedisList:
     def llen(self, key: str) -> int:
         items = self.data.get(key)
         return len(items) if items is not None else 0
+    def lpop(self, key: str) -> str | None:
+        items = self.data.get(key)
+        if items:
+            return items.popleft()
+        return None
 
 
 class Database:
@@ -234,6 +239,14 @@ def handle_client(conn: socket.socket):
                     conn.sendall(Encoder.encode_integer(length))
                 else:
                     conn.sendall(Encoder.encode_integer(0))
+
+            if recived_message[0] == "LPOP":
+                key = recived_message[1]
+                value = list_store.lpop(key)
+                if value is None:
+                    conn.sendall(Encoder.return_null_bulk_string())
+                else:
+                    conn.sendall(Encoder.encode_bulk_string(value))
 
 
 def main():
