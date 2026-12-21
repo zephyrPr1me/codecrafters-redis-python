@@ -54,8 +54,8 @@ class RedisList:
         return list(islice(items, start, stop + 1))
 
     def llen(self, key: str) -> int:
-        return len(self.data.get(key))
-
+        items = self.data.get(key)
+        return len(items) if items is not None else 0
 
 
 class Database:
