@@ -160,7 +160,7 @@ class RespParser:
 
 resp_parser = RespParser()
 db = Database()
-list_store = RedisList
+list_store = RedisList()
 
 def handle_client(conn: socket.socket):
     with conn:
