@@ -243,7 +243,7 @@ def handle_client(conn: socket.socket):
                 key = recived_message[1]
                 count = int(recived_message[2]) if len(recived_message) > 2 else 1
                 values = list_store.lpop(key, count)
-                conn.sendall(Encoder.encode_array(values))
+                conn.sendall(Encoder.encode_bulk_string(values))
 
 
 def main():
