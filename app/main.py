@@ -216,6 +216,14 @@ def handle_client(conn: socket.socket):
                 logger.info(f"Received LRANGE command {recived_message[0:]}")
                 listname, start_idx, stop_idx = recived_message[1], recived_message[2], recived_message[3]
                 conn.sendall(Encoder.encode_array(list_store.lrange(str(listname), int(start_idx), int(stop_idx))))
+            if recived_message[0] == "LPUSH":
+                logger.info(f"Received LPUSH command for key: {recived_message[1]} with values: {recived_message[2:]}")
+                key = recived_message[1]
+                values = recived_message[2:]
+                length = list_store.lpush(key, *values)
+                logger.info(f"LPUSH command executed, new length of list at key '{key}': {length}")
+                conn.sendall(Encoder.encode_integer(length))
+                logger.info(f"Sent response for LPUSH command: {length}")
 
 def main():
     logger.info("Starting server...")
