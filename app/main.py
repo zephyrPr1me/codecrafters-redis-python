@@ -202,7 +202,7 @@ def handle_client(conn: socket.socket):
             if recived_message[0] == "LRANGE":
                 logger.info(f"Received LRANGE command {recived_message[0:]}")
                 listname, start_idx, stop_idx = recived_message[1], recived_message[2], recived_message[3]
-                conn.sendall(list_store.lrange(str(listname), int(start_idx), int(stop_idx)))
+                conn.sendall(Encoder.encode_array(list_store.lrange(str(listname), int(start_idx), int(stop_idx))))
 
 def main():
     logger.info("Starting server...")
