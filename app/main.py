@@ -29,6 +29,21 @@ class List:
             self.data[key] = []
         self.data[key].extend(str(value) for value in args)
         return len(self.data[key])
+    def lrange(self, key: str, start: int, stop: int) -> list[str]:
+        items = self.data.get(key)
+        if not items:
+            return []
+        length = len(items)
+        if start < 0:
+            start = max(0, length + start)
+        if stop < 0:
+            stop = length + stop
+
+        if stop < 0 or start >= length or start > stop:
+            return []
+        return items[start : stop + 1]
+
+
 
 
 class Database:
@@ -184,7 +199,9 @@ def handle_client(conn: socket.socket):
                 logger.info(f"RPUSH command executed, new length of list at key '{key}': {length}")
                 conn.sendall(Encoder.encode_integer(length))
                 logger.info(f"Sent response for RPUSH command: {length}")
-
+            if recived_message[0] == "LRANGE":
+                listname, start_idx, stop_idx = recived_message[1], recived_message[2], recived_message[3]
+                conn.sendall(Encoder.encode_integer(str(listname), start_idx, stop_idx))
 
 def main():
     logger.info("Starting server...")
