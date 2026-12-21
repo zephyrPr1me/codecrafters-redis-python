@@ -27,15 +27,11 @@ class RedisList:
         self.data: dict[str, deque[str]] = {}
 
     def rpush(self, key: str, *args: str) -> int:
-        if not args:
-            raise ValueError("ERR wrong number of arguments for 'rpush' command")
         items = self.data.setdefault(key, deque())
         items.extend(str(value) for value in args)
         return len(items)
 
     def lpush(self, key: str, *args: str) -> int:
-        if not args:
-            raise ValueError("ERR wrong number of arguments for 'lpush' command")
         items = self.data.setdefault(key, deque())
         items.extendleft(str(value) for value in args)
         return len(items)
@@ -204,6 +200,7 @@ def handle_client(conn: socket.socket):
                     conn.sendall(Encoder.return_null_bulk_string())
                 else:
                     conn.sendall(Encoder.encode_bulk_string(value))
+
             if recived_message[0] == "RPUSH":
                 logger.info(f"Received RPUSH command for key: {recived_message[1]} with values: {recived_message[2:]}")
                 key = recived_message[1]
@@ -212,10 +209,12 @@ def handle_client(conn: socket.socket):
                 logger.info(f"RPUSH command executed, new length of list at key '{key}': {length}")
                 conn.sendall(Encoder.encode_integer(length))
                 logger.info(f"Sent response for RPUSH command: {length}")
+
             if recived_message[0] == "LRANGE":
                 logger.info(f"Received LRANGE command {recived_message[0:]}")
                 listname, start_idx, stop_idx = recived_message[1], recived_message[2], recived_message[3]
                 conn.sendall(Encoder.encode_array(list_store.lrange(str(listname), int(start_idx), int(stop_idx))))
+
             if recived_message[0] == "LPUSH":
                 logger.info(f"Received LPUSH command for key: {recived_message[1]} with values: {recived_message[2:]}")
                 key = recived_message[1]
