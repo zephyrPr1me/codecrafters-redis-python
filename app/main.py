@@ -2,7 +2,7 @@ import socket
 import threading
 import logging
 import time
-
+from collections import OrderedDict
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -19,20 +19,34 @@ logger = logging.getLogger(__name__)
 
 #NOTE: Realize quicklist in future
 #NOTE: Realize list compression in future and LRANGE
-class List:
-    def __init__(self):
-        #NOTE: Replace str with SDS (Simple Dynamic String) in future
-        self.data: dict[str, list[str]] = {}
+from collections import deque
+from itertools import islice
+
+
+class RedisList:
+    def __init__(self) -> None:
+        # NOTE: Replace str with SDS (Simple Dynamic String) in future
+        self.data: dict[str, deque[str]] = {}
 
     def rpush(self, key: str, *args: str) -> int:
-        if key not in self.data:
-            self.data[key] = []
-        self.data[key].extend(str(value) for value in args)
-        return len(self.data[key])
+        if not args:
+            raise ValueError("ERR wrong number of arguments for 'rpush' command")
+        items = self.data.setdefault(key, deque())
+        items.extend(str(value) for value in args)
+        return len(items)
+
+    def lpush(self, key: str, *args: str) -> int:
+        if not args:
+            raise ValueError("ERR wrong number of arguments for 'lpush' command")
+        items = self.data.setdefault(key, deque())
+        items.extendleft(str(value) for value in args)
+        return len(items)
+
     def lrange(self, key: str, start: int, stop: int) -> list[str]:
         items = self.data.get(key)
         if not items:
             return []
+
         length = len(items)
         if start < 0:
             start = max(0, length + start)
@@ -41,8 +55,9 @@ class List:
 
         if stop < 0 or start >= length or start > stop:
             return []
-        return items[start : stop + 1]
 
+        stop = min(stop, length - 1)
+        return list(islice(items, start, stop + 1))
 
 
 
@@ -151,7 +166,7 @@ class RespParser:
 
 resp_parser = RespParser()
 db = Database()
-list_store = List()
+list_store = RedisList
 
 def handle_client(conn: socket.socket):
     with conn:
