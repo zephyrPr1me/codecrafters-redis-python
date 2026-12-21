@@ -241,11 +241,18 @@ def handle_client(conn: socket.socket):
                     
             if recived_message[0] == "LPOP":
                 key = recived_message[1]
-                count = int(recived_message[2]) if len(recived_message) > 2 else 1
-                values = list_store.lpop(key, count)
-                for i in range(len(values)):
-                    logger.info(f"Sent response for LPOP command: {values[i]}")
-                    conn.sendall(Encoder.encode_bulk_string(values))
+                count = int(recived_message[2]) if len(recived_message) > 2 else None
+                values = list_store.lpop(key, count if count is not None else 1)
+
+                if count is None:
+                    if values:
+                        conn.sendall(Encoder.encode_bulk_string(values[0]))
+                    else:
+                        conn.sendall(Encoder.return_null_bulk_string())
+                else:
+                    conn.sendall(Encoder.encode_array(values))
+
+                logger.info(f"Sent response for LPOP command: {values}")
 
 
 def main():
