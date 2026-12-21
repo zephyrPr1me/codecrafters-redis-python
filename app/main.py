@@ -229,11 +229,11 @@ def handle_client(conn: socket.socket):
 
             if recived_message[0] == "LLEN":
                 key = recived_message[1]
-                data = list_store.llen(str(key))
-                if data:
-                    conn.sendall(Encoder.encode_integer(data))
+                if key:
+                    length = list_store.llen(key)
+                    conn.sendall(Encoder.encode_integer(length))
                 else:
-                    conn.sendall(Encoder.return_null_bulk_string())
+                    conn.sendall(Encoder.encode_integer(0))
 
 
 def main():
