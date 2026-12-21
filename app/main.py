@@ -53,6 +53,9 @@ class RedisList:
         stop = min(stop, length - 1)
         return list(islice(items, start, stop + 1))
 
+    def llen(self, key: str) -> int:
+        return len(self.data.get(key))
+
 
 
 class Database:
@@ -223,6 +226,11 @@ def handle_client(conn: socket.socket):
                 logger.info(f"LPUSH command executed, new length of list at key '{key}': {length}")
                 conn.sendall(Encoder.encode_integer(length))
                 logger.info(f"Sent response for LPUSH command: {length}")
+
+            if recived_message[0] == "LLEN":
+                key = recived_message[1]
+                conn.sendall(Encoder.encode_integer(list_store.llen(str(key))))
+
 
 def main():
     logger.info("Starting server...")
