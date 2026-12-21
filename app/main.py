@@ -2,7 +2,9 @@ import socket
 import threading
 import logging
 import time
-from collections import OrderedDict
+from collections import deque
+from itertools import islice
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -19,10 +21,6 @@ logger = logging.getLogger(__name__)
 
 #NOTE: Realize quicklist in future
 #NOTE: Realize list compression in future and LRANGE
-from collections import deque
-from itertools import islice
-
-
 class RedisList:
     def __init__(self) -> None:
         # NOTE: Replace str with SDS (Simple Dynamic String) in future
