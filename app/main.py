@@ -201,7 +201,7 @@ def handle_client(conn: socket.socket):
                 logger.info(f"Sent response for RPUSH command: {length}")
             if recived_message[0] == "LRANGE":
                 listname, start_idx, stop_idx = recived_message[1], recived_message[2], recived_message[3]
-                conn.sendall(Encoder.encode_integer(str(listname), start_idx, stop_idx))
+                conn.sendall(list_store.lrange(str(listname), start_idx, stop_idx))
 
 def main():
     logger.info("Starting server...")
